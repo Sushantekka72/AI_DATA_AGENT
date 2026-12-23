@@ -13,7 +13,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# IDE and OS files
+# Deployment & IDE/OS files
+.vercel/
 .vscode/
 .idea/
 .DS_Store

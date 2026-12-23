@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Data Agent Studio — Gemini + SQLite Analytics</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">AI Data Agent</div>
+          <div class="brand-sub">Gemini · SQLite Studio</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <path d="M8 9h8"></path>
+            <path d="M8 13h5"></path>
+          </svg>
+          <span>AI Analyst Chat</span>
+          <span class="nav-dot" id="agentNavDot" title="Agent status"></span>
+        </button>
+
+        <button class="nav-item" data-view="database">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <path d="M3 9h18"></path>
+            <path d="M3 15h18"></path>
+            <path d="M9 3v18"></path>
+          </svg>
+          <span>Database Explorer</span>
+        </button>
+
+        <button class="nav-item" data-view="sql">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+          <span>SQL Console</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-row">
+            <span class="status-label">Database</span>
+            <span class="badge badge-success" id="dbStatusBadge">Read-Only</span>
+          </div>
+          <div class="status-meta" id="dbStatusMeta">store.db · Loading…</div>
+
+          <div class="status-divider"></div>
+
+          <div class="status-row">
+            <span class="status-label">Gemini Agent</span>
+            <span class="badge badge-muted" id="agentStatusBadge">Checking…</span>
+          </div>
+          <div class="status-meta" id="agentModelMeta">gemini-3.5-flash-lite</div>
+        </div>
+
+        <button class="theme-toggle" id="themeToggle" type="button">
+          <span id="themeToggleIcon">🌙</span>
+          <span id="themeToggleLabel">Dark mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main area -->
+    <div class="main-area">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">Live store performance powered by SQLite</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search-wrap" id="globalSearchWrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="global-search-input"
+              placeholder="Search customers, products, orders… ( / )"
+              autocomplete="off"
+            >
+            <div class="global-search-results hidden" id="globalSearchResults"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="content">
+        <!-- DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <div class="toolbar">
+            <div class="segmented" role="group" aria-label="Time range">
+              <button class="seg-btn active" data-days="all">All Time</button>
+              <button class="seg-btn" data-days="180">180 Days</button>
+              <button class="seg-btn" data-days="90">90 Days</button>
+              <button class="seg-btn" data-days="30">30 Days</button>
+            </div>
+
+            <div class="toolbar-actions">
+              <label class="switch-label" title="Matches the agent's default revenue rule">
+                <input type="checkbox" id="excludeNonRevenueToggle" checked>
+                <span>Exclude cancelled &amp; returned</span>
+              </label>
+              <button class="btn btn-secondary" id="refreshDashboardBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                Refresh
+              </button>
+              <button class="btn btn-primary" id="askFromDashboardBtn">
+                Ask AI Analyst
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid" id="kpiGrid">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Revenue</span>
+                <span class="kpi-icon indigo">₹</span>
+              </div>
+              <div class="kpi-value" id="kpiRevenue">—</div>
+              <div class="kpi-sub" id="kpiAov">Avg order value: —</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Orders</span>
+                <span class="kpi-icon emerald">#</span>
+              </div>
+              <div class="kpi-value" id="kpiOrders">—</div>
+              <div class="kpi-sub" id="kpiOrdersSub">— revenue orders</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Active Customers</span>
+                <span class="kpi-icon amber">👥</span>
+              </div>
+              <div class="kpi-value" id="kpiCustomers">—</div>
+              <div class="kpi-sub" id="kpiCustomersSub">of — registered</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Units Sold</span>
+                <span class="kpi-icon rose">📦</span>
+              </div>
+              <div class="kpi-value" id="kpiUnits">—</div>
+              <div class="kpi-sub" id="kpiCancelRate">Cancel/return rate: —</div>
+            </div>
+          </div>
+
+          <!-- Charts Row 1 -->
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Monthly Revenue Trend</h2>
+                  <p class="card-desc">Hover any point for monthly revenue and order volume</p>
+                </div>
+                <span class="badge badge-muted" id="trendBadge">—</span>
+              </div>
+              <div class="chart-box" id="monthlyTrendChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Order Status</h2>
+                  <p class="card-desc">Distribution across all orders in period</p>
+                </div>
+              </div>
+              <div class="chart-box donut-wrap" id="orderStatusChart"></div>
+            </div>
+          </div>
+
+          <!-- Charts Row 2 -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Revenue by Category</h2>
+                  <p class="card-desc">Share of net sales per product category</p>
+                </div>
+              </div>
+              <div class="chart-box" id="categoryChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Top Cities by Revenue</h2>
+                  <p class="card-desc">Highest-value customer locations</p>
+                </div>
+              </div>
+              <div class="chart-box" id="cityChart"></div>
+            </div>
+          </div>
+
+          <!-- Tables Row -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Top 5 Products</h2>
+                  <p class="card-desc">Best-performing products by revenue</p>
+                </div>
+                <button class="link-btn" data-ask="Which are the top 5 best-selling products by revenue, including units sold?">Ask AI →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="topProductsTable">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th class="num">Units</th>
+                      <th class="num">Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">At-Risk Repeat Customers</h2>
+                  <p class="card-desc">3+ orders, no purchase in 45+ days</p>
+                </div>
+                <button class="link-btn" data-ask="Who are the repeat customers who haven't ordered in the last 45 days and how much have they spent?">Ask AI →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="atRiskTable">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th class="num">Orders</th>
+                      <th class="num">Days Idle</th>
+                      <th class="num">Spend</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Orders -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Recent Orders</h2>
+                <p class="card-desc">Latest transactions recorded in store.db</p>
+              </div>
+              <button class="link-btn" id="viewAllOrdersBtn">Explore all orders →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="recentOrdersTable">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>City</th>
+                    <th>Date</th>
+                    <th class="num">Items</th>
+                    <th class="num">Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- AI ANALYST CHAT VIEW -->
+        <section class="view" id="view-chat">
+          <div class="chat-layout">
+            <div class="card chat-main">
+              <div class="chat-header">
+                <div class="chat-header-info">
+                  <div class="chat-avatar">AI</div>
+                  <div>
+                    <div class="chat-title">Gemini Data Analyst</div>
+                    <div class="chat-subtitle" id="chatStatusText">Ready to answer questions using read-only SQLite queries</div>
+                  </div>
+                </div>
+                <div class="chat-header-actions">
+                  <button class="btn btn-secondary btn-sm" id="exportChatBtn" title="Download chat as Markdown">Export</button>
+                  <button class="btn btn-secondary btn-sm" id="clearChatBtn" title="Start a new conversation">New Chat</button>
+                </div>
+              </div>
+
+              <div class="agent-banner hidden" id="agentSetupBanner"></div>
+
+              <div class="chat-messages" id="chatMessages">
+                <div class="chat-empty" id="chatEmptyState">
+                  <div class="chat-empty-icon">✦</div>
+                  <h3>Ask anything about your store database</h3>
+                  <p>I inspect the SQLite schema, write safe read-only <code>SELECT</code> queries, and explain every number directly from your data.</p>
+                  <div class="prompt-grid" id="suggestedPrompts"></div>
+                </div>
+              </div>
+
+              <form class="chat-input-bar" id="chatForm">
+                <textarea
+                  id="chatInput"
+                  rows="1"
+                  placeholder="Ask a question about customers, products, orders, or revenue… (Enter to send, Shift+Enter for new line)"
+                ></textarea>
+                <button class="btn btn-primary" type="submit" id="chatSendBtn">
+                  <span>Send</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </form>
+            </div>
+
+            <aside class="chat-side">
+              <div class="card side-panel">
+                <h3 class="side-title">Quick Questions</h3>
+                <div class="quick-list" id="sidePromptsList"></div>
+              </div>
+
+              <div class="card side-panel">
+                <h3 class="side-title">Recent History</h3>
+                <div class="quick-list" id="chatHistoryList">
+                  <p class="muted-text">Your recent questions will appear here.</p>
+                </div>
+              </div>
+
+              <div class="card side-panel">
+                <h3 class="side-title">Safety Guarantees</h3>
+                <ul class="safety-list">
+                  <li>Schema-first SQL generation</li>
+                  <li>Strict read-only DB mode (<code>mode=ro</code>)</li>
+                  <li>Every query &amp; row trace visible</li>
+                  <li>API key stays strictly in <code>.env</code></li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- DATABASE EXPLORER VIEW -->
+        <section class="view" id="view-database">
+          <div class="toolbar">
+            <div class="table-pills" id="tablePills"></div>
+            <div class="toolbar-actions">
+              <button class="btn btn-secondary" id="toggleSchemaBtn">Schema &amp; ER Map</button>
+              <button class="btn btn-secondary" id="exportTableCsvBtn">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="card schema-drawer hidden" id="schemaDrawer">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Database Schema &amp; Relationships</h2>
+                <p class="card-desc">Live structure fetched from sqlite_master &amp; PRAGMA metadata</p>
+              </div>
+              <button class="link-btn" id="closeSchemaBtn">Hide</button>
+            </div>
+            <div class="er-flow" aria-label="Entity relationships">
+              <div class="er-box"><strong>customers</strong><span>id (PK)</span></div>
+              <span class="er-arrow">1 ── N</span>
+              <div class="er-box"><strong>orders</strong><span>customer_id (FK)</span></div>
+              <span class="er-arrow">1 ── N</span>
+              <div class="er-box"><strong>order_items</strong><span>order_id, product_id</span></div>
+              <span class="er-arrow">N ── 1</span>
+              <div class="er-box"><strong>products</strong><span>id (PK)</span></div>
+            </div>
+            <div class="schema-grid" id="schemaGrid"></div>
+          </div>
+
+          <div class="card">
+            <div class="explorer-controls">
+              <div class="search-field">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="tableSearchInput" placeholder="Filter rows in current table…">
+              </div>
+
+              <select id="tableFilterSelect" class="select-input hidden" aria-label="Filter column"></select>
+
+              <select id="tablePageSize" class="select-input" aria-label="Rows per page">
+                <option value="15">15 / page</option>
+                <option value="25">25 / page</option>
+                <option value="50">50 / page</option>
+              </select>
+
+              <button class="btn btn-secondary btn-sm" id="askAboutTableBtn">Ask AI about table</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table sortable" id="explorerTable">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span class="muted-text" id="explorerCountMeta">Showing 0 rows</span>
+              <div class="pagination-btns">
+                <button class="btn btn-secondary btn-sm" id="prevPageBtn">← Previous</button>
+                <span class="page-indicator" id="pageIndicator">Page 1 / 1</span>
+                <button class="btn btn-secondary btn-sm" id="nextPageBtn">Next →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SQL CONSOLE VIEW -->
+        <section class="view" id="view-sql">
+          <div class="sql-layout">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Read-Only SQL Console</h2>
+                  <p class="card-desc">Single <code>SELECT</code> or <code>WITH</code> queries only · Press <code>Ctrl+Enter</code> to execute</p>
+                </div>
+                <span class="badge badge-success">mode=ro</span>
+              </div>
+
+              <textarea id="sqlEditor" class="sql-editor" spellcheck="false">SELECT p.category,
+       COUNT(DISTINCT o.id) AS orders,
+       SUM(oi.quantity) AS units_sold,
+       SUM(oi.quantity * oi.unit_price) AS revenue
+FROM order_items oi
+JOIN orders o ON o.id = oi.order_id
+JOIN products p ON p.id = oi.product_id
+WHERE o.status NOT IN ('cancelled', 'returned')
+GROUP BY p.category
+ORDER BY revenue DESC;</textarea>
+
+              <div class="sql-toolbar">
+                <div class="toolbar-actions">
+                  <button class="btn btn-primary" id="runSqlBtn">Run Query</button>
+                  <button class="btn btn-secondary" id="copySqlBtn">Copy SQL</button>
+                  <button class="btn btn-secondary" id="exportSqlCsvBtn" disabled>Export CSV</button>
+                </div>
+                <span class="muted-text" id="sqlMetaText">Ready</span>
+              </div>
+
+              <div id="sqlErrorBanner" class="error-banner hidden"></div>
+
+              <div class="table-wrap sql-results-wrap">
+                <table class="data-table" id="sqlResultsTable">
+                  <thead></thead>
+                  <tbody>
+                    <tr><td class="empty-cell">Run a SELECT query to inspect results here.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <aside class="sql-side">
+              <div class="card side-panel">
+                <h3 class="side-title">Query Templates</h3>
+                <div class="quick-list" id="sqlTemplatesList"></div>
+              </div>
+
+              <div class="card side-panel">
+                <h3 class="side-title">Recent Queries</h3>
+                <div class="quick-list" id="sqlHistoryList">
+                  <p class="muted-text">Executed queries are saved locally.</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Tooltip for SVG charts -->
+  <div class="chart-tooltip hidden" id="chartTooltip"></div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
