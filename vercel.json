@@ -1,13 +1,14 @@
 {
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://ai-data-agent-backend.onrender.com/api/:path*"
-    },
-    {
-      "source": "/",
-      "destination": "/static/index.html"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "excludeFiles": "{env/**,__pycache__/**,.git/**,static/**}"
     }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/health", "destination": "/api/index.py" },
+    { "source": "/", "destination": "/static/index.html" }
   ],
   "headers": [
     {

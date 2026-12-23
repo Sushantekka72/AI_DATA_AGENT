@@ -140,10 +140,11 @@ This repository includes ready-to-use deployment configs for splitting the backe
 4. Add the environment variable `GEMINI_API_KEY` securely in Render's **Environment** settings (never commit `.env`).
 5. Copy your live Render URL (e.g., `https://ai-data-agent-backend.onrender.com`).
 
-### 2. Frontend on Vercel ([vercel.json](vercel.json))
-1. Confirm the `destination` URL in `vercel.json` matches your live Render URL.
-2. Import `Sushantekka72/AI_DATA_AGENT` into [Vercel](https://vercel.com/new) with no build command required (Framework Preset: **Other**).
-3. Vercel serves `static/index.html` and proxies `/api/*` requests cleanly to your Render backend.
+### 2. Full-Stack or Frontend on Vercel ([vercel.json](vercel.json))
+1. Import `Sushantekka72/AI_DATA_AGENT` into [Vercel](https://vercel.com/new) (Framework Preset: **Other**).
+2. Vercel serves `static/index.html` and runs `api/index.py` as a Python Serverless Function for `/api/*` and `/health` (using read-only `store.db`).
+3. Add `GEMINI_API_KEY` in Vercel **Settings → Environment Variables** to enable live AI Analyst Chat.
+4. *(If hosting the backend on Render instead, point the `/api/(.*)` rewrite in `vercel.json` to your live Render URL.)*
 
 > **Optional CORS restriction:** Set `ALLOWED_ORIGINS` on Render to your Vercel domain (e.g. `https://your-app.vercel.app`) to restrict direct cross-origin requests.
 
